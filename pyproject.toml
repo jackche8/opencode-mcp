@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "oc-hub"
+version = "0.1.0"
+description = "Persistent local Agent Hub daemon, real-time Web Console, 4-tool project-scoped stdio MCP bridge, CLI, and zero-dependency Python SDK for OpenCode V2 CLI (opencode)."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "jackche8" }]
+requires-python = ">=3.11"
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "opencode",
+    "opencode-v2",
+    "acp",
+    "ai-agents",
+    "agent-hub",
+    "sdk",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = [
+    "oc-sdk",
+    "fastapi>=0.115.0",
+    "httpx>=0.27.0",
+    "mcp>=1.2.0",
+    "pydantic>=2.9.0",
+    "python-multipart>=0.0.9",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/jackche8/opencode-mcp"
+Repository = "https://github.com/jackche8/opencode-mcp"
+Issues = "https://github.com/jackche8/opencode-mcp/issues"
+
+[tool.uv.sources]
+oc-sdk = { path = "libs/oc_sdk", editable = true }
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13.0",
+    "playwright>=1.48.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+
+[project.scripts]
+oc-agent = "oc_hub.cli:main"
+oc-mcp = "oc_hub.mcp_bridge.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oc_hub"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "libs/oc_sdk/src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = ["src", "libs/oc_sdk/src"]
+packages = ["oc_hub", "oc_sdk"]
+
+[[tool.mypy.overrides]]
+module = ["mcp.*"]
+ignore_missing_imports = true

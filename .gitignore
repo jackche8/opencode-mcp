@@ -1,0 +1,30 @@
+# Project working temporary files, gate output, and local workspace configs
+.pp/
+.agents/
+.claude/
+.mcp.json
+design/
+docs/test-report.html
+docs/assets/report/
+
+# Python virtual environments & caches
+.venv/
+.venv-*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# SQLite runtime artifacts
+*.db
+*.db-wal
+*.db-shm
+
+# Environment & secrets
+.env
+.env.*
+!.env.example

@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenCode Agent Hub (opencode-mcp) — 让 Claude 驾驭 OpenCode 多模型子代理军团</title>
+  <meta name="description" content="Persistent local Agent Hub, real-time Web Console, strictly project-isolated 4-tool stdio MCP bridge, CLI, and zero-dependency Python SDK for OpenCode V2." />
+  <style>
+    :root {
+      --bg-dark: #060b14;
+      --bg-dark-2: #0c1524;
+      --bg-card-dark: rgba(17, 27, 46, 0.72);
+      --border-dark: rgba(148, 163, 184, 0.16);
+      --text-light: #f1f5f9;
+      --text-light-dim: #94a3b8;
+      --emerald: #10b981;
+      --teal: #14b8a6;
+      --cyan: #38bdf8;
+      --accent-grad: linear-gradient(135deg, #14b8a6 0%, #10b981 52%, #38bdf8 100%);
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-sec: #475569;
+      --radius: 16px;
+      --shadow-lg: 0 24px 60px rgba(2, 6, 23, 0.45);
+      --shadow-card: 0 8px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-light);
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* Sticky Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(6, 11, 20, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-dark);
+    }
+    .nav-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: 0.01em;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent-grad);
+      display: grid;
+      place-items: center;
+      color: #042f2e;
+      font-weight: 900;
+      font-size: 13px;
+      box-shadow: 0 0 20px rgba(20, 184, 166, 0.35);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+      color: var(--text-light-dim);
+    }
+    .nav-links a:hover { color: #ffffff; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: var(--border-dark);
+      color: var(--text-light);
+    }
+    .btn-ghost:hover {
+      border-color: rgba(20, 184, 166, 0.55);
+      background: rgba(20, 184, 166, 0.14);
+    }
+    .btn-primary {
+      background: var(--accent-grad);
+      color: #042f2e;
+      box-shadow: 0 8px 26px rgba(16, 185, 129, 0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 32px rgba(16, 185, 129, 0.45);
+    }
+    .btn-lg { padding: 12px 24px; font-size: 15px; border-radius: 12px; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: 76px 22px 84px;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% -10%, rgba(20, 184, 166, 0.22), transparent 70%),
+        radial-gradient(ellipse 45% 40% at 85% 25%, rgba(56, 189, 248, 0.14), transparent 70%),
+        var(--bg-dark);
+      border-bottom: 1px solid var(--border-dark);
+    }
+    .hero-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.12);
+      border: 1px solid rgba(45, 212, 191, 0.32);
+      color: #5eead4;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+    }
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 56px);
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      max-width: 920px;
+      margin: 0 auto 18px;
+    }
+    .grad-text {
+      background: var(--accent-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-lead {
+      max-width: 760px;
+      margin: 0 auto 32px;
+      font-size: clamp(15px, 1.8vw, 18px);
+      color: var(--text-light-dim);
+    }
+    .hero-cta {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 42px;
+    }
+
+    /* Trust Strip */
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 880px;
+      margin: 0 auto 48px;
+    }
+    .trust-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-dark);
+      border-radius: 12px;
+      padding: 14px 12px;
+    }
+    .trust-num { font-size: 22px; font-weight: 800; color: #5eead4; font-variant-numeric: tabular-nums; }
+    .trust-label { font-size: 12px; color: var(--text-light-dim); margin-top: 2px; }
+
+    /* Browser Showcase Frame */
+    .browser-frame {
+      max-width: 1080px;
+      margin: 0 auto;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #0f172a;
+      box-shadow: var(--shadow-lg), 0 0 80px rgba(20, 184, 166, 0.14);
+    }
+    .browser-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: #111c30;
+      border-bottom: 1px solid var(--border-dark);
+      gap: 12px;
+    }
+    .dots { display: flex; gap: 7px; }
+    .dots span { width: 10px; height: 10px; border-radius: 50%; background: #334155; }
+    .dots span:nth-child(1) { background: #ef4444; }
+    .dots span:nth-child(2) { background: #f59e0b; }
+    .dots span:nth-child(3) { background: #10b981; }
+    .url-bar {
+      flex: 1;
+      max-width: 420px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border-dark);
+      border-radius: 8px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+    }
+    .browser-frame img { display: block; width: 100%; height: auto; }
+
+    /* Sections */
+    .section { padding: 84px 22px; }
+    .section-light { background: var(--surface-soft); color: var(--text); }
+    .section-dark { background: var(--bg-dark-2); color: var(--text-light); border-top: 1px solid var(--border-dark); border-bottom: 1px solid var(--border-dark); }
+    .section-inner { max-width: 1140px; margin: 0 auto; }
+    .section-head { text-align: center; max-width: 840px; margin: 0 auto 48px; }
+    .section-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      font-size: clamp(26px, 3.4vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      text-wrap: balance;
+    }
+    .section-head p { font-size: 15.5px; color: var(--text-sec); }
+    .section-dark .section-head p { color: var(--text-light-dim); }
+
+    /* Feature Grid */
+    .feat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .feat-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(20, 184, 166, 0.5);
+    }
+    .feat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: #ccfbf1;
+      color: #0f766e;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .feat-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
+    .feat-card p { font-size: 13.8px; color: var(--text-sec); }
+
+    /* Showcase Tabs */
+    .tab-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-dark);
+      color: var(--text-light-dim);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active {
+      background: rgba(20, 184, 166, 0.2);
+      border-color: #2dd4bf;
+      color: #ffffff;
+    }
+    .showcase-caption {
+      text-align: center;
+      max-width: 760px;
+      margin: 18px auto 0;
+      font-size: 14px;
+      color: var(--text-light-dim);
+    }
+
+    /* Architecture Diagram Box */
+    .arch-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow-card);
+      overflow-x: auto;
+    }
+    .arch-box svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    /* Comparison Table */
+    .compare-wrap {
+      margin-top: 32px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; font-weight: 700; color: var(--text); font-size: 13px; }
+    tr:last-child td { border-bottom: none; }
+    .tag-no { color: #dc2626; font-weight: 600; }
+    .tag-yes { color: #059669; font-weight: 700; }
+
+    /* Install Code Card */
+    .install-card {
+      background: #09111f;
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius);
+      overflow: hidden;
+      max-width: 960px;
+      margin: 0 auto;
+      box-shadow: var(--shadow-lg);
+    }
+    .install-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: #101b30;
+      border-bottom: 1px solid var(--border-dark);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .install-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .itab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-light-dim);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .itab.active {
+      background: rgba(20, 184, 166, 0.16);
+      border-color: rgba(45, 212, 191, 0.4);
+      color: #5eead4;
+    }
+    .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-dark);
+      color: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: #2dd4bf; color: #5eead4; }
+    .code-body {
+      padding: 20px 22px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #e2e8f0;
+      white-space: pre;
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 22px;
+      background: #040811;
+      border-top: 1px solid var(--border-dark);
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-light-dim);
+    }
+    footer a { color: #5eead4; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 900px) {
+      .nav-links { display: none; }
+      .trust-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .feat-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-icon">OC</span>
+        <span>OpenCode Agent Hub</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#features" data-i18n="nav.features">核心特性</a>
+        <a href="#showcase" data-i18n="nav.showcase">界面预览</a>
+        <a href="#architecture" data-i18n="nav.arch">架构隔离</a>
+        <a href="#quickstart" data-i18n="nav.start">快速安装</a>
+      </nav>
+      <div class="nav-actions">
+        <button class="btn btn-ghost" id="langToggle" type="button">EN</button>
+        <a class="btn btn-primary" href="https://github.com/jackche8/opencode-mcp" target="_blank" rel="noopener">GitHub ★</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-pill">
+        <span class="pill-dot"></span>
+        <span data-i18n="hero.pill">OpenCode V2 原生 ACP · 严格项目隔离 · 4 域 MCP 协议</span>
+      </div>
+      <h1>
+        <span data-i18n="hero.h1a">让 Claude Code 驾驭你的</span><br />
+        <span class="grad-text" data-i18n="hero.h1b">OpenCode 多模型常驻子代理军团</span>
+      </h1>
+      <p class="hero-lead" data-i18n="hero.lead">
+        将 OpenCode V2 升级为持久运行、严格按项目隔离、自带实时 WebUI 看板与角色预设模型的 MCP 子代理中心。支持 Claude Code / Cursor / Codex 无缝编排，零轮询 Token 浪费、零 CLAUDE.md 污染、零递归防套娃。
+      </p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="#quickstart" data-i18n="hero.ctaStart">30 秒一键接入 Claude</a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/jackche8/opencode-mcp" target="_blank" rel="noopener" data-i18n="hero.ctaGitHub">浏览 GitHub 源码</a>
+      </div>
+
+      <div class="trust-grid">
+        <div class="trust-item">
+          <div class="trust-num">4 Tools</div>
+          <div class="trust-label" data-i18n="trust.t1">紧凑 4 域 OP 协议 (28 操作)</div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-num">3-Layer</div>
+          <div class="trust-label" data-i18n="trust.t2">项目 cwd + XDG + V2 策略隔离</div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-num">0 Poll</div>
+          <div class="trust-label" data-i18n="trust.t3">异步派发 + Shell wait 零轮询</div>
+        </div>
+        <div class="trust-item">
+          <div class="trust-num">97 / 97</div>
+          <div class="trust-label" data-i18n="trust.t4">全量门禁 + 真机 OpenCode 通过</div>
+        </div>
+      </div>
+
+      <div class="browser-frame">
+        <div class="browser-bar">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <div class="url-bar">http://127.0.0.1:4329/ — OpenCode Agent Hub</div>
+          <div style="width:46px"></div>
+        </div>
+        <img src="./assets/console-preview.png" alt="OpenCode Agent Hub Web Console" />
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="section section-light">
+    <div class="section-inner">
+      <div class="section-head">
+        <div class="section-eyebrow" data-i18n="feat.eyebrow">WHY OPENCODE AGENT HUB</div>
+        <h2 data-i18n="feat.title">为生产级多 Agent 协作而生的 6 项核心能力</h2>
+        <p data-i18n="feat.sub">告别简陋的命令行脚本包装，解决多仓库串扰、轮询烧 Token、模型固化与递归失控等真实痛点。</p>
+      </div>
+
+      <div class="feat-grid">
+        <div class="feat-card">
+          <div class="feat-icon">⬡</div>
+          <h3 data-i18n="f1.t">紧凑 4 域 MCP 协议（28 操作）</h3>
+          <p data-i18n="f1.d">仅暴露 agent / session / mcp / hub 4 个域工具，统一 (op, params) 契约并内置 op="help"，在不塞爆 Claude 上下文窗口的前提下提供完整编排能力。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">◈</div>
+          <h3 data-i18n="f2.t">预设默认模型 &amp; 创建时自由覆写</h3>
+          <p data-i18n="f2.d">角色预设支持绑定专属 OpenCode 默认模型与思考强度（provider/model#variant）；新建子代理导入预设后，仍可在看板或 MCP 中一键改选其他模型而不改动原预设。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">⛨</div>
+          <h3 data-i18n="f3.t">三层硬隔离与物理防套娃</h3>
+          <p data-i18n="f3.d">单项目 cwd 强校验（跨项目 403 拒绝）、每 Agent 独立 XDG_CONFIG_HOME 与 OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1，叠加 OpenCode V2 policies.mcp.use 全局策略物理封锁自引用递归。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">⚡</div>
+          <h3 data-i18n="f4.t">异步派发 + Shell wait 零轮询</h3>
+          <p data-i18n="f4.d">agent(op="send") 毫秒级返回 turn_id 与 wait_command，主代理在终端执行 oc-agent wait 阻塞等待完成，彻底告别反复拉取状态浪费上下文 Token。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">▣</div>
+          <h3 data-i18n="f5.t">实时双语 WebUI 指挥看板</h3>
+          <p data-i18n="f5.d">内置中英文实时控制台：左侧项目→子代理树、SSE 流式思考/工具调用/沙箱 HTML 预览、多会话抽屉、6 个斜杠命令、外部 MCP 启停与热重连及版本升级管理。</p>
+        </div>
+        <div class="feat-card">
+          <div class="feat-icon">Py</div>
+          <h3 data-i18n="f6.t">零依赖纯标准库 Python SDK</h3>
+          <p data-i18n="f6.d">libs/oc_sdk 零第三方依赖（dependencies = []），可直接嵌入任何 Python 应用调用 OcAgent（async / sync）、AcpClient、ModelCatalog 与 ProfileStore。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="showcase" class="section section-dark">
+    <div class="section-inner">
+      <div class="section-head">
+        <div class="section-eyebrow" data-i18n="show.eyebrow">INTERACTIVE CONSOLE PREVIEW</div>
+        <h2 data-i18n="show.title">实机 WebUI 看板与多模型预设体验</h2>
+        <p data-i18n="show.sub">不仅供 Claude 通过 MCP 自动化调度，人类也可在浏览器中实时接管、审计思考轨迹与热切换模型。</p>
+      </div>
+
+      <div class="tab-bar">
+        <button class="tab-btn active" data-shot="0" type="button" data-i18n="tab.0">实时控制台看板</button>
+        <button class="tab-btn" data-shot="1" type="button" data-i18n="tab.1">角色预设默认模型</button>
+        <button class="tab-btn" data-shot="2" type="button" data-i18n="tab.2">新建子代理覆写模型</button>
+      </div>
+
+      <div class="browser-frame">
+        <div class="browser-bar">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <div class="url-bar" id="shotUrl">http://127.0.0.1:4329/ — Live Agent Console</div>
+          <div style="width:46px"></div>
+        </div>
+        <img id="shotImg" src="./assets/console-preview.png" alt="OpenCode Agent Hub Preview" />
+      </div>
+      <p class="showcase-caption" id="shotCap" data-i18n="shotcap.0">
+        左侧展示多项目隔离树、来源徽标（MCP/人工/CLI）与本机 OpenCode 版本及模型数；右侧实时流式展示思考过程、工具调用、Markdown 表格与沙箱安全 HTML 预览。
+      </p>
+    </div>
+  </section>
+
+  <section id="architecture" class="section section-light">
+    <div class="section-inner">
+      <div class="section-head">
+        <div class="section-eyebrow" data-i18n="arch.eyebrow">SINGLE-SOURCE ARCHITECTURE</div>
+        <h2 data-i18n="arch.title">单源守护进程 + 私有 ACP 隔离沙箱架构</h2>
+        <p data-i18n="arch.sub">MCP Bridge、CLI 与 WebUI 全部通过唯一守护进程协作，底层按 Agent 拉起独立私有 opencode acp，与你日常使用的 OpenCode TUI 互不干扰。</p>
+      </div>
+
+      <div class="arch-box">
+        <svg viewBox="0 0 1020 310" width="1020" height="310" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+            </marker>
+          </defs>
+          <!-- Left: Clients -->
+          <rect x="16" y="24" width="210" height="72" rx="12" fill="#f0fdfa" stroke="#14b8a6" stroke-width="1.6"/>
+          <text x="121" y="53" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Claude Code / Cursor</text>
+          <text x="121" y="74" text-anchor="middle" font-size="11.5" fill="#475569">MCP stdio · 锁定 project_cwd</text>
+
+          <rect x="16" y="118" width="210" height="68" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+          <text x="121" y="147" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Shell / oc-agent CLI</text>
+          <text x="121" y="167" text-anchor="middle" font-size="11.5" fill="#475569">wait 阻塞等待 · 零轮询消耗</text>
+
+          <rect x="16" y="208" width="210" height="68" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+          <text x="121" y="237" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">WebUI Console</text>
+          <text x="121" y="257" text-anchor="middle" font-size="11.5" fill="#475569">http://127.0.0.1:4329/</text>
+
+          <!-- Middle-Left: Bridge -->
+          <rect x="278" y="32" width="150" height="56" rx="10" fill="#0f172a" stroke="#14b8a6" stroke-width="1.6"/>
+          <text x="353" y="56" text-anchor="middle" font-size="13" font-weight="700" fill="#5eead4">oc-mcp Bridge</text>
+          <text x="353" y="74" text-anchor="middle" font-size="11" fill="#cbd5e1">4 域工具 · 403 越界拦截</text>
+
+          <!-- Center: Daemon -->
+          <rect x="476" y="28" width="244" height="248" rx="14" fill="#0f172a" stroke="#0d9488" stroke-width="2"/>
+          <text x="598" y="56" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">Single-Source Daemon</text>
+          <text x="598" y="75" text-anchor="middle" font-size="11.5" fill="#5eead4">FastAPI · SSE · SQLite WAL (:4329)</text>
+
+          <rect x="496" y="94" width="204" height="44" rx="8" fill="#1e293b" stroke="#334155"/>
+          <text x="598" y="120" text-anchor="middle" font-size="12" font-weight="600" fill="#e2e8f0">api/ (REST + SSE + /help)</text>
+
+          <rect x="496" y="150" width="204" height="44" rx="8" fill="#1e293b" stroke="#334155"/>
+          <text x="598" y="176" text-anchor="middle" font-size="12" font-weight="600" fill="#e2e8f0">biz/ (Agent · Preset · MCP · Compact)</text>
+
+          <rect x="496" y="206" width="204" height="48" rx="8" fill="#134e4a" stroke="#14b8a6"/>
+          <text x="598" y="227" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">libs/oc_sdk (Zero-Dep Stdlib)</text>
+          <text x="598" y="244" text-anchor="middle" font-size="10.5" fill="#99f6e4">AcpClient · ProfileStore · Catalog</text>
+
+          <!-- Right: Isolated ACP Pool -->
+          <rect x="768" y="34" width="236" height="106" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/>
+          <text x="886" y="60" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">Project A · opencode acp</text>
+          <text x="886" y="81" text-anchor="middle" font-size="11" fill="#047857">独立 XDG_CONFIG_HOME</text>
+          <text x="886" y="99" text-anchor="middle" font-size="11" fill="#047857">policies.mcp.use 白名单防套娃</text>
+          <text x="886" y="117" text-anchor="middle" font-size="10.5" fill="#065f46">OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1</text>
+
+          <rect x="768" y="164" width="236" height="106" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="886" y="190" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">Project B · opencode acp</text>
+          <text x="886" y="211" text-anchor="middle" font-size="11" fill="#1d4ed8">独立 XDG_CONFIG_HOME</text>
+          <text x="886" y="229" text-anchor="middle" font-size="11" fill="#1d4ed8">多模型热切换 (set_config_option)</text>
+          <text x="886" y="247" text-anchor="middle" font-size="10.5" fill="#1e40af">与用户主 OpenCode TUI 零冲突</text>
+
+          <!-- Arrows -->
+          <line x1="226" y1="60" x2="274" y2="60" stroke="#0d9488" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="428" y1="60" x2="472" y2="60" stroke="#0d9488" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="226" y1="152" x2="472" y2="152" stroke="#0d9488" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="226" y1="242" x2="472" y2="242" stroke="#0d9488" stroke-width="1.8" marker-end="url(#arr)"/>
+          <line x1="720" y1="110" x2="764" y2="90" stroke="#0d9488" stroke-width="2" marker-end="url(#arr)"/>
+          <line x1="720" y1="215" x2="764" y2="215" stroke="#0d9488" stroke-width="2" marker-end="url(#arr)"/>
+        </svg>
+      </div>
+
+      <div class="compare-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="cmp.c1">对比维度</th>
+              <th data-i18n="cmp.c2">简陋封装 `opencode run` 脚本</th>
+              <th data-i18n="cmp.c3">OpenCode Agent Hub (`opencode-mcp`)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td data-i18n="cmp.r1a">项目与规则隔离</td>
+              <td class="tag-no" data-i18n="cmp.r1b">共享全局配置，易误读宿主 CLAUDE.md 导致角色错乱</td>
+              <td class="tag-yes" data-i18n="cmp.r1c">独立 XDG_CONFIG_HOME + 禁用 CLAUDE.md + 跨项目 403 强隔离</td>
+            </tr>
+            <tr>
+              <td data-i18n="cmp.r2a">防递归套娃</td>
+              <td class="tag-no" data-i18n="cmp.r2b">容易发生子代理再次挂载自身 MCP 陷入死循环</td>
+              <td class="tag-yes" data-i18n="cmp.r2c">3 层硬防护 + OpenCode V2 policies.mcp.use 内核级阻断</td>
+            </tr>
+            <tr>
+              <td data-i18n="cmp.r3a">长任务等待成本</td>
+              <td class="tag-no" data-i18n="cmp.r3b">同步阻塞易超时，轮询状态持续消耗主代理 Token</td>
+              <td class="tag-yes" data-i18n="cmp.r3c">异步派发返回 turn_id + Shell wait 阻塞等待（零额外 Token）</td>
+            </tr>
+            <tr>
+              <td data-i18n="cmp.r4a">预设与多模型灵活度</td>
+              <td class="tag-no" data-i18n="cmp.r4b">硬编码单一模型，无角色预设与实时可视化管理</td>
+              <td class="tag-yes" data-i18n="cmp.r4c">预设默认模型 + 创建时自由覆写 + 思考强度芯片 + 实时 WebUI 看板</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="quickstart" class="section section-dark">
+    <div class="section-inner">
+      <div class="section-head">
+        <div class="section-eyebrow" data-i18n="qs.eyebrow">QUICK START</div>
+        <h2 data-i18n="qs.title">30 秒部署并接入你的 Claude Code</h2>
+        <p data-i18n="qs.sub">支持一键 AI 安装提示词、CLI 一行接入、标准 `.mcp.json` 或 Python SDK 嵌入。</p>
+      </div>
+
+      <div class="install-card">
+        <div class="install-head">
+          <div class="install-tabs">
+            <button class="itab active" data-code="cli" type="button" data-i18n="qs.t1">CLI 快速部署</button>
+            <button class="itab" data-code="mcp" type="button" data-i18n="qs.t2">项目级 .mcp.json</button>
+            <button class="itab" data-code="prompt" type="button" data-i18n="qs.t3">Claude 一键安装提示词</button>
+            <button class="itab" data-code="sdk" type="button">Python SDK</button>
+          </div>
+          <button class="copy-btn" id="copyCodeBtn" type="button" data-i18n="qs.copy">复制代码</button>
+        </div>
+        <pre class="code-body" id="codeBox"></pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>
+      <strong>OpenCode Agent Hub (<code>opencode-mcp</code>)</strong> · MIT License ·
+      <a href="https://github.com/jackche8/opencode-mcp" target="_blank" rel="noopener">GitHub Repository</a> ·
+      <a href="https://github.com/jackche8/opencode-mcp/blob/main/README.zh-CN.md" target="_blank" rel="noopener">中文文档</a> ·
+      <a href="https://github.com/jackche8/antigravity-mcp" target="_blank" rel="noopener">Sibling: antigravity-mcp</a>
+    </p>
+  </footer>
+
+  <script>
+    const DICT = {
+      zh: {
+        'nav.features': '核心特性',
+        'nav.showcase': '界面预览',
+        'nav.arch': '架构隔离',
+        'nav.start': '快速安装',
+        'hero.pill': 'OpenCode V2 原生 ACP · 严格项目隔离 · 4 域 MCP 协议',
+        'hero.h1a': '让 Claude Code 驾驭你的',
+        'hero.h1b': 'OpenCode 多模型常驻子代理军团',
+        'hero.lead': '将 OpenCode V2 升级为持久运行、严格按项目隔离、自带实时 WebUI 看板与角色预设模型的 MCP 子代理中心。支持 Claude Code / Cursor / Codex 无缝编排，零轮询 Token 浪费、零 CLAUDE.md 污染、零递归防套娃。',
+        'hero.ctaStart': '30 秒一键接入 Claude',
+        'hero.ctaGitHub': '浏览 GitHub 源码',
+        'trust.t1': '紧凑 4 域 OP 协议 (28 操作)',
+        'trust.t2': '项目 cwd + XDG + V2 策略隔离',
+        'trust.t3': '异步派发 + Shell wait 零轮询',
+        'trust.t4': '全量门禁 + 真机 OpenCode 通过',
+        'feat.eyebrow': 'WHY OPENCODE AGENT HUB',
+        'feat.title': '为生产级多 Agent 协作而生的 6 项核心能力',
+        'feat.sub': '告别简陋的命令行脚本包装，解决多仓库串扰、轮询烧 Token、模型固化与递归失控等真实痛点。',
+        'f1.t': '紧凑 4 域 MCP 协议（28 操作）',
+        'f1.d': '仅暴露 agent / session / mcp / hub 4 个域工具，统一 (op, params) 契约并内置 op="help"，在不塞爆 Claude 上下文窗口的前提下提供完整编排能力。',
+        'f2.t': '预设默认模型 & 创建时自由覆写',
+        'f2.d': '角色预设支持绑定专属 OpenCode 默认模型与思考强度（provider/model#variant）；新建子代理导入预设后，仍可在看板或 MCP 中一键改选其他模型而不改动原预设。',
+        'f3.t': '三层硬隔离与物理防套娃',
+        'f3.d': '单项目 cwd 强校验（跨项目 403 拒绝）、每 Agent 独立 XDG_CONFIG_HOME 与 OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1，叠加 OpenCode V2 policies.mcp.use 全局策略物理封锁自引用递归。',
+        'f4.t': '异步派发 + Shell wait 零轮询',
+        'f4.d': 'agent(op="send") 毫秒级返回 turn_id 与 wait_command，主代理在终端执行 oc-agent wait 阻塞等待完成，彻底告别反复拉取状态浪费上下文 Token。',
+        'f5.t': '实时双语 WebUI 指挥看板',
+        'f5.d': '内置中英文实时控制台：左侧项目→子代理树、SSE 流式思考/工具调用/沙箱 HTML 预览、多会话抽屉、6 个斜杠命令、外部 MCP 启停与热重连及版本升级管理。',
+        'f6.t': '零依赖纯标准库 Python SDK',
+        'f6.d': 'libs/oc_sdk 零第三方依赖（dependencies = []），可直接嵌入任何 Python 应用调用 OcAgent（async / sync）、AcpClient、ModelCatalog 与 ProfileStore。',
+        'show.eyebrow': 'INTERACTIVE CONSOLE PREVIEW',
+        'show.title': '实机 WebUI 看板与多模型预设体验',
+        'show.sub': '不仅供 Claude 通过 MCP 自动化调度，人类也可在浏览器中实时接管、审计思考轨迹与热切换模型。',
+        'tab.0': '实时控制台看板',
+        'tab.1': '角色预设默认模型',
+        'tab.2': '新建子代理覆写模型',
+        'shotcap.0': '左侧展示多项目隔离树、来源徽标（MCP/人工/CLI）与本机 OpenCode 版本及模型数；右侧实时流式展示思考过程、工具调用、Markdown 表格与沙箱安全 HTML 预览。',
+        'shotcap.1': '编辑角色预设时可直接指定预设默认模型（下拉全量 OpenCode 模型或手填 provider/model#variant）、点击思考强度芯片，并可视化拦截自引用 oc-hub 防套娃。',
+        'shotcap.2': '导入预设新建子代理时自动带入预设默认模型，可随时改选本次子代理模型与思考强度，界面实时提示已覆盖原预设默认模型。',
+        'arch.eyebrow': 'SINGLE-SOURCE ARCHITECTURE',
+        'arch.title': '单源守护进程 + 私有 ACP 隔离沙箱架构',
+        'arch.sub': 'MCP Bridge、CLI 与 WebUI 全部通过唯一守护进程协作，底层按 Agent 拉起独立私有 opencode acp，与你日常使用的 OpenCode TUI 互不干扰。',
+        'cmp.c1': '对比维度',
+        'cmp.c2': '简陋封装 opencode run 脚本',
+        'cmp.c3': 'OpenCode Agent Hub (opencode-mcp)',
+        'cmp.r1a': '项目与规则隔离',
+        'cmp.r1b': '共享全局配置，易误读宿主 CLAUDE.md 导致角色错乱',
+        'cmp.r1c': '独立 XDG_CONFIG_HOME + 禁用 CLAUDE.md + 跨项目 403 强隔离',
+        'cmp.r2a': '防递归套娃',
+        'cmp.r2b': '容易发生子代理再次挂载自身 MCP 陷入死循环',
+        'cmp.r2c': '3 层硬防护 + OpenCode V2 policies.mcp.use 内核级阻断',
+        'cmp.r3a': '长任务等待成本',
+        'cmp.r3b': '同步阻塞易超时，轮询状态持续消耗主代理 Token',
+        'cmp.r3c': '异步派发返回 turn_id + Shell wait 阻塞等待（零额外 Token）',
+        'cmp.r4a': '预设与多模型灵活度',
+        'cmp.r4b': '硬编码单一模型，无角色预设与实时可视化管理',
+        'cmp.r4c': '预设默认模型 + 创建时自由覆写 + 思考强度芯片 + 实时 WebUI 看板',
+        'qs.eyebrow': 'QUICK START',
+        'qs.title': '30 秒部署并接入你的 Claude Code',
+        'qs.sub': '支持一键 AI 安装提示词、CLI 一行接入、标准 .mcp.json 或 Python SDK 嵌入。',
+        'qs.t1': 'CLI 快速部署',
+        'qs.t2': '项目级 .mcp.json',
+        'qs.t3': 'Claude 一键安装提示词',
+        'qs.copy': '复制代码',
+        'qs.copied': '已复制 ✓',
+      },
+      en: {
+        'nav.features': 'Features',
+        'nav.showcase': 'Console',
+        'nav.arch': 'Architecture',
+        'nav.start': 'Quick Start',
+        'hero.pill': 'Native OpenCode V2 ACP · Strict Project Isolation · 4-Tool MCP',
+        'hero.h1a': 'Turn OpenCode V2 into a',
+        'hero.h1b': 'Project-Isolated Subagent Fleet for Claude',
+        'hero.lead': 'A persistent local Agent Hub, real-time bilingual Web Console, 4-domain stdio MCP bridge, shell CLI, and zero-dependency Python SDK for OpenCode V2 — with zero polling token waste, zero CLAUDE.md leakage, and kernel-level anti-recursion.',
+        'hero.ctaStart': 'Install in 30 Seconds',
+        'hero.ctaGitHub': 'Explore on GitHub',
+        'trust.t1': 'Compact 4-Domain MCP (28 Ops)',
+        'trust.t2': 'Project cwd + XDG + V2 Policies',
+        'trust.t3': 'Async Dispatch + Shell wait',
+        'trust.t4': 'Full Gate + Live OpenCode v2.5+',
+        'feat.eyebrow': 'WHY OPENCODE AGENT HUB',
+        'feat.title': '6 Production Capabilities for Multi-Agent Orchestration',
+        'feat.sub': 'Engineered to eliminate cross-repo bleeding, polling token burn, rigid models, and recursive MCP storms.',
+        'f1.t': 'Compact 4-Tool MCP Surface (28 Ops)',
+        'f1.d': 'Exposes only agent, session, mcp, and hub using a uniform (op, params) contract with built-in op="help" — zero context-window bloat.',
+        'f2.t': 'Preset Default Models & Create-Time Override',
+        'f2.d': 'Assign default OpenCode models & reasoning effort (provider/model#variant) to reusable presets, and override freely when creating any subagent.',
+        'f3.t': '3-Layer Isolation & Hard Anti-Recursion',
+        'f3.d': 'Strict per-project cwd guard (403 on cross-project access), isolated XDG_CONFIG_HOME + OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1, and OpenCode V2 policies.mcp.use allowlist shielding.',
+        'f4.t': 'Async Dispatch + Zero-Token Shell wait',
+        'f4.d': 'agent(op="send") returns turn_id & wait_command immediately so Claude blocks cleanly via oc-agent wait instead of burning tokens polling.',
+        'f5.t': 'Real-Time Bilingual Web Console',
+        'f5.d': 'Live EN/ZH console at 127.0.0.1:4329: project-to-agent tree, SSE thought/tool streaming, sandboxed HTML preview, 6 slash commands, MCP hot-reconnect & CLI upgrade manager.',
+        'f6.t': 'Zero-Dependency Pure Stdlib Python SDK',
+        'f6.d': 'libs/oc_sdk has zero third-party dependencies — embed OcAgent (async & sync), AcpClient, ModelCatalog, and ProfileStore into any Python app.',
+        'show.eyebrow': 'INTERACTIVE CONSOLE PREVIEW',
+        'show.title': 'Live Web Console & Multi-Model Presets',
+        'show.sub': 'Orchestrate via Claude MCP or step in directly from your browser to inspect reasoning traces, manage presets, and switch models live.',
+        'tab.0': 'Live Console',
+        'tab.1': 'Preset Default Model',
+        'tab.2': 'Create-Agent Override',
+        'shotcap.0': 'Collapsible project tree, origin badges (MCP/Human/CLI), live OpenCode version & model count on the left; real-time reasoning, tool calls, tables, and sandboxed HTML preview on the right.',
+        'shotcap.1': 'Configure each role preset with its own default OpenCode model, custom provider/model#variant input, quick effort chips, and visible anti-recursion shield for oc-hub.',
+        'shotcap.2': 'Import a preset when creating a subagent and override its model or reasoning effort on the fly with clear override feedback — leaving the preset untouched.',
+        'arch.eyebrow': 'SINGLE-SOURCE ARCHITECTURE',
+        'arch.title': 'Single-Source Local Daemon + Isolated ACP Sandboxes',
+        'arch.sub': 'MCP bridge, CLI, and Web Console all talk to one SQLite WAL daemon spawning private per-Agent opencode acp processes without interfering with your personal OpenCode TUI.',
+        'cmp.c1': 'Dimension',
+        'cmp.c2': 'Ad-hoc `opencode run` Wrapper',
+        'cmp.c3': 'OpenCode Agent Hub (`opencode-mcp`)',
+        'cmp.r1a': 'Project & Rule Isolation',
+        'cmp.r1b': 'Shares global config & reads host CLAUDE.md, causing role confusion',
+        'cmp.r1c': 'Per-Agent XDG_CONFIG_HOME + CLAUDE.md disabled + strict 403 project scope',
+        'cmp.r2a': 'Anti-Recursion',
+        'cmp.r2b': 'Subagents can mount the hub itself and spawn infinite loops',
+        'cmp.r2c': '3-layer hard block + OpenCode V2 global policies.mcp.use shield',
+        'cmp.r3a': 'Long-Task Waiting',
+        'cmp.r3b': 'Sync timeouts or expensive token-burning status polling',
+        'cmp.r3c': 'Non-blocking turn_id + oc-agent wait shell blocking (0 poll tokens)',
+        'cmp.r4a': 'Presets & Model Flexibility',
+        'cmp.r4b': 'Hardcoded model, no reusable role presets or live dashboard',
+        'cmp.r4c': 'Preset default models + create-time override + effort chips + Web Console',
+        'qs.eyebrow': 'QUICK START',
+        'qs.title': 'Install & Connect to Claude Code in 30 Seconds',
+        'qs.sub': 'Choose CLI setup, project-scoped .mcp.json, a one-click AI install prompt, or the zero-dependency Python SDK.',
+        'qs.t1': 'CLI Setup',
+        'qs.t2': 'Project .mcp.json',
+        'qs.t3': 'One-Click AI Prompt',
+        'qs.copy': 'Copy',
+        'qs.copied': 'Copied ✓',
+      },
+    };
+
+    const CODE_SNIPPETS = {
+      cli: `# 1. Clone & sync once into a shared directory
+git clone https://github.com/jackche8/opencode-mcp.git ~/.local/share/opencode-mcp
+cd ~/.local/share/opencode-mcp
+uv sync --python 3.12
+
+# 2. Start the persistent local daemon (WebUI: http://127.0.0.1:4329/)
+./scripts/desktop_launch.sh
+
+# 3. Register strictly project-scoped MCP inside ANY workspace
+cd /path/to/your/project
+claude mcp add --scope project oc-hub -- \\
+  "$HOME/.local/share/opencode-mcp/.venv/bin/oc-mcp" \\
+  --cwd "$PWD" \\
+  --hub-url http://127.0.0.1:4329`,
+      mcp: `{
+  "mcpServers": {
+    "oc-hub": {
+      "command": "/path/to/opencode-mcp/.venv/bin/oc-mcp",
+      "args": [
+        "--cwd",
+        "/path/to/your/project",
+        "--hub-url",
+        "http://127.0.0.1:4329"
+      ],
+      "type": "stdio"
+    }
+  }
+}`,
+      prompt: `Please install OpenCode Agent Hub (https://github.com/jackche8/opencode-mcp) as a project-isolated MCP server for this workspace:
+
+1. Verify git, uv, and opencode --version are available.
+2. Clone https://github.com/jackche8/opencode-mcp to ~/.local/share/opencode-mcp and run \`uv sync --python 3.12\`.
+3. Ensure http://127.0.0.1:4329/api/health is healthy (if not, start \`oc-agent daemon\` in background).
+4. Register project-scoped MCP:
+   claude mcp add --scope project oc-hub -- "$HOME/.local/share/opencode-mcp/.venv/bin/oc-mcp" --cwd "$PWD" --hub-url http://127.0.0.1:4329
+5. Verify with agent(op="list") and print the Web Console URL http://127.0.0.1:4329/.`,
+      sdk: `import asyncio
+from oc_sdk import OcAgent, OcAgentConfig, CallbackManager
+
+async def main():
+    cb = CallbackManager()
+    cb.subscribe("on_text_delta", lambda p: print(p["delta"], end="", flush=True))
+
+    cfg = OcAgentConfig(
+        cwd="/path/to/workspace",
+        model="google-ai-plan/gemini-4-neon#high",
+        system_prompt="You are a concise architecture reviewer.",
+        inherit_mcp=False,
+    )
+    async with OcAgent(cfg, callbacks=cb) as agent:
+        result = await agent.send("Summarize README.md in 3 bullets.")
+        print("\\nStatus:", result.status, "Duration:", result.duration_ms, "ms")
+
+asyncio.run(main())`,
+    };
+
+    const SHOTS = [
+      { img: './assets/console-preview.png', url: 'http://127.0.0.1:4329/ — Live Agent Console', capKey: 'shotcap.0' },
+      { img: './assets/preset-model-preview.png', url: 'http://127.0.0.1:4329/ — Preset Default Model & Effort', capKey: 'shotcap.1' },
+      { img: './assets/create-override-preview.png', url: 'http://127.0.0.1:4329/ — Create Subagent & Model Override', capKey: 'shotcap.2' },
+    ];
+
+    let lang = 'zh';
+    let currentShot = 0;
+    let currentCode = 'cli';
+
+    function applyLocale() {
+      const d = DICT[lang];
+      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      document.getElementById('langToggle').textContent = lang === 'zh' ? 'EN' : '中文';
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (d[key]) el.textContent = d[key];
+      });
+      document.getElementById('shotCap').textContent = d[SHOTS[currentShot].capKey];
+    }
+
+    document.getElementById('langToggle').addEventListener('click', () => {
+      lang = lang === 'zh' ? 'en' : 'zh';
+      applyLocale();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentShot = Number(btn.dataset.shot);
+        const s = SHOTS[currentShot];
+        document.getElementById('shotImg').src = s.img;
+        document.getElementById('shotUrl').textContent = s.url;
+        document.getElementById('shotCap').textContent = DICT[lang][s.capKey];
+      });
+    });
+
+    function renderCode() {
+      document.getElementById('codeBox').textContent = CODE_SNIPPETS[currentCode];
+    }
+    document.querySelectorAll('.itab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.itab').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCode = btn.dataset.code;
+        renderCode();
+      });
+    });
+
+    document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('copyCodeBtn');
+      try {
+        await navigator.clipboard.writeText(CODE_SNIPPETS[currentCode]);
+        btn.textContent = DICT[lang]['qs.copied'];
+        setTimeout(() => { btn.textContent = DICT[lang]['qs.copy']; }, 1600);
+      } catch {}
+    });
+
+    renderCode();
+    applyLocale();
+  </script>
+</body>
+</html>

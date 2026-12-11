@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "oc-sdk"
+version = "0.2.0"
+description = "Zero-dependency standalone Python SDK for OpenCode V2 CLI (opencode) ACP agents, profile isolation, MCP catalog discovery, models, runtime management, and quota usage."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "jackche8" }]
+requires-python = ">=3.11"
+keywords = [
+    "opencode",
+    "opencode-v2",
+    "opencode-cli",
+    "acp",
+    "mcp",
+    "ai-agents",
+    "sdk",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/jackche8/opencode-mcp"
+Repository = "https://github.com/jackche8/opencode-mcp"
+Issues = "https://github.com/jackche8/opencode-mcp/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/oc_sdk"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["oc_sdk"]
